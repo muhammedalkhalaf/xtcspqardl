@@ -115,7 +115,7 @@ $$p_T = \lfloor T^{1/3} \rfloor$$
 
 - Chudik, A. and Pesaran, M.H. (2015). Common Correlated Effects Estimation of Heterogeneous Dynamic Panel Data Models with Weakly Exogenous Regressors. *Journal of Econometrics*, 188(2), 393-420. [DOI: 10.1016/j.jeconom.2015.03.007](https://doi.org/10.1016/j.jeconom.2015.03.007)
 
-- Harding, M., Lamarche, C., and Pesaran, M.H. (2018). Common Correlated Effects Estimation of Heterogeneous Dynamic Panel Quantile Regression Models. *Journal of Applied Econometrics*, 35(3), 294-314. [DOI: 10.1016/j.jeconom.2018.07.010](https://doi.org/10.1016/j.jeconom.2018.07.010)
+- Harding, M., Lamarche, C., and Pesaran, M.H. (2020). Common Correlated Effects Estimation of Heterogeneous Dynamic Panel Quantile Regression Models. *Journal of Applied Econometrics*, 35(3), 294-314. [DOI: 10.1002/jae.2753](https://doi.org/10.1002/jae.2753)
 
 - Pesaran, M.H. (2006). Estimation and Inference in Large Heterogeneous Panels with a Multifactor Error Structure. *Econometrica*, 74(4), 967-1012. [DOI: 10.1111/j.1468-0262.2006.00692.x](https://doi.org/10.1111/j.1468-0262.2006.00692.x)
 
