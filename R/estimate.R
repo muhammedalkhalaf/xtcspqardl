@@ -1,7 +1,7 @@
 #' QCCEMG Estimation
 #'
 #' Estimates Quantile CCE Mean Group (QCCEMG) or Pooled Mean Group (QCCEPMG)
-#' following Harding, Lamarche, and Pesaran (2018).
+#' following Harding, Lamarche, and Pesaran (2020).
 #'
 #' @param data Data frame with CSA-augmented panel data.
 #' @param id Panel identifier variable name.
@@ -16,10 +16,10 @@
 #' @return List with estimation results.
 #'
 #' @references
-#' Harding, M., Lamarche, C., and Pesaran, M.H. (2018). Common Correlated
+#' Harding, M., Lamarche, C., and Pesaran, M.H. (2020). Common Correlated
 #' Effects Estimation of Heterogeneous Dynamic Panel Quantile Regression
 #' Models. \emph{Journal of Applied Econometrics}, 35(3), 294-314.
-#' \doi{10.1016/j.jeconom.2018.07.010}
+#' \doi{10.1002/jae.2753}
 #'
 #' @keywords internal
 estimate_qccemg <- function(data, id, time, depvar, indepvars, csa_vars,

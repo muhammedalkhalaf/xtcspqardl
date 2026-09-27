@@ -72,10 +72,10 @@
 #' \emph{Journal of Econometrics}, 188(2), 393-420.
 #' \doi{10.1016/j.jeconom.2015.03.007}
 #'
-#' Harding, M., Lamarche, C., and Pesaran, M.H. (2018). Common Correlated
+#' Harding, M., Lamarche, C., and Pesaran, M.H. (2020). Common Correlated
 #' Effects Estimation of Heterogeneous Dynamic Panel Quantile Regression
 #' Models. \emph{Journal of Applied Econometrics}, 35(3), 294-314.
-#' \doi{10.1016/j.jeconom.2018.07.010}
+#' \doi{10.1002/jae.2753}
 #'
 #' Pesaran, M.H. (2006). Estimation and Inference in Large Heterogeneous
 #' Panels with a Multifactor Error Structure. \emph{Econometrica}, 74(4),
