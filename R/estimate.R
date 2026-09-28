@@ -108,8 +108,10 @@ estimate_qccemg <- function(data, id, time, depvar, indepvars, csa_vars,
   lambda_mg <- colMeans(lambda_all, na.rm = TRUE)
   beta_mg <- apply(beta_all, c(2, 3), mean, na.rm = TRUE)
   delta_mg <- apply(delta_all, c(2, 3), mean, na.rm = TRUE)
-  theta_mg <- apply(theta_all, c(2, 3), mean, na.rm = TRUE)
-  halflife_mg <- colMeans(halflife_all, na.rm = TRUE)
+  # Long run as in Harding, Lamarche and Pesaran: theta(tau) is the plug-in
+  # beta_MG(tau) / (1 - lambda_MG(tau)), not the mean of panel ratios.
+  theta_mg <- beta_mg / matrix(1 - lambda_mg, nrow = k, ncol = n_tau, byrow = TRUE)
+  halflife_mg <- .half_life_ar(lambda_mg)
 
   # Mean Group variance: V = (1/(N-1)) * sum((b_i - b_bar)^2)
   lambda_V <- matrix(0, n_tau, n_tau)
@@ -142,21 +144,21 @@ estimate_qccemg <- function(data, id, time, depvar, indepvars, csa_vars,
     }
   }
 
-  # Long-run variance using delta method
-  # theta = beta / (1 - lambda)
-  # Var(theta) approx (1/(1-lambda))^2 * Var(beta) + (beta/(1-lambda)^2)^2 * Var(lambda)
+  # Long-run variance by the delta method, using the mean group covariance of
+  # (lambda, beta) so that Cov(beta, lambda) is included.
   theta_V <- array(0, dim = c(k, k, n_tau))
   for (ti in seq_along(tau)) {
-    lam <- lambda_mg[ti]
-    denom <- 1 - lam
-    if (abs(denom) > 1e-8) {
-      for (j in 1:k) {
-        g_beta <- 1 / denom
-        g_lam <- beta_mg[j, ti] / (denom^2)
-        theta_V[j, j, ti] <- g_beta^2 * beta_V[j, j, ti] +
-                             g_lam^2 * lambda_V[ti, ti]
-      }
-    }
+    M <- cbind(lambda_all[, ti], matrix(beta_all[, , ti], ncol = k))
+    M <- M[stats::complete.cases(M), , drop = FALSE]
+    nm <- nrow(M)
+    if (nm < 2) next
+    Vmg <- stats::cov(M) / nm
+    denom <- 1 - lambda_mg[ti]
+    if (abs(denom) < 1e-8) next
+    G <- cbind(beta_mg[, ti] / denom^2, diag(1 / denom, k))
+    theta_V[, , ti] <- G %*% Vmg %*% t(G)
+    # full MG covariance of beta, including off-diagonal terms
+    beta_V[, , ti] <- Vmg[-1, -1, drop = FALSE]
   }
 
   # Organize coefficients
@@ -310,6 +312,7 @@ estimate_cspqardl <- function(data, id, time, depvar, sr_vars, lr_vars,
   # Storage
   rho_all <- matrix(NA_real_, nrow = n_panels, ncol = n_tau)
   beta_all <- array(NA_real_, dim = c(n_panels, k_lr, n_tau))
+  lrc_all <- array(NA_real_, dim = c(n_panels, k_lr, n_tau))
   sr_all <- array(NA_real_, dim = c(n_panels, k_sr, n_tau))
   phi_all <- array(NA_real_, dim = c(n_panels, p, n_tau))
   csa_all <- array(NA_real_, dim = c(n_panels, n_csa, n_tau))
@@ -382,6 +385,7 @@ estimate_cspqardl <- function(data, id, time, depvar, sr_vars, lr_vars,
         rho_all[i, ti] <- rho_i
         phi_all[i, , ti] <- phi_i
         beta_all[i, , ti] <- beta_i
+        lrc_all[i, , ti] <- lr_coefs
         sr_all[i, , ti] <- sr_i
         if (length(csa_i) == n_csa) {
           csa_all[i, , ti] <- csa_i
@@ -404,11 +408,14 @@ estimate_cspqardl <- function(data, id, time, depvar, sr_vars, lr_vars,
 
   # Mean Group aggregation
   rho_mg <- colMeans(rho_all, na.rm = TRUE)
-  beta_mg <- apply(beta_all, c(2, 3), mean, na.rm = TRUE)
+  # Long run as the plug-in ratio of mean group estimates (see QCCEMG)
+  beta_mg <- apply(lrc_all, c(2, 3), mean, na.rm = TRUE) /
+    matrix(-rho_mg, nrow = k_lr,
+           ncol = n_tau, byrow = TRUE)
   sr_mg <- apply(sr_all, c(2, 3), mean, na.rm = TRUE)
   phi_mg <- apply(phi_all, c(2, 3), mean, na.rm = TRUE)
   csa_mg <- apply(csa_all, c(2, 3), mean, na.rm = TRUE)
-  halflife_mg <- colMeans(halflife_all, na.rm = TRUE)
+  halflife_mg <- .half_life_ar(1 + rho_mg)
 
   # Variance computation
   rho_V <- matrix(0, n_tau, n_tau)
@@ -419,14 +426,18 @@ estimate_cspqardl <- function(data, id, time, depvar, sr_vars, lr_vars,
     }
   }
 
+  # delta method for beta = c / (-rho), with the MG covariance of (rho, c)
   beta_V <- array(0, dim = c(k_lr, k_lr, n_tau))
   for (ti in seq_along(tau)) {
-    for (j in seq_len(k_lr)) {
-      valid_beta <- beta_all[!is.na(beta_all[, j, ti]), j, ti]
-      if (length(valid_beta) > 1) {
-        beta_V[j, j, ti] <- var(valid_beta) / length(valid_beta)
-      }
-    }
+    M <- cbind(rho_all[, ti], matrix(lrc_all[, , ti], ncol = k_lr))
+    M <- M[stats::complete.cases(M), , drop = FALSE]
+    nm <- nrow(M)
+    if (nm < 2 || abs(rho_mg[ti]) < 1e-8) next
+    Vmg <- stats::cov(M) / nm
+    r <- rho_mg[ti]
+    cbar <- colMeans(M)[-1]
+    G <- cbind(cbar / r^2, diag(-1 / r, k_lr))
+    beta_V[, , ti] <- G %*% Vmg %*% t(G)
   }
 
   csa_V <- array(0, dim = c(n_csa, n_csa, n_tau))
@@ -503,4 +514,15 @@ estimate_cspqardl <- function(data, id, time, depvar, sr_vars, lr_vars,
     csa_coefficients = csa_coefficients,
     valid_panels = valid_panels
   )
+}
+
+
+#' Half-life ln(0.5)/ln(a) of an AR root 0 < a < 1 (internal)
+#' @keywords internal
+#' @noRd
+.half_life_ar <- function(a) {
+  out <- rep(NA_real_, length(a))
+  ok <- !is.na(a) & a > 0 & a < 1
+  out[ok] <- log(0.5) / log(a[ok])
+  out
 }

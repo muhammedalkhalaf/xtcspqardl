@@ -1,14 +1,15 @@
-## xtcspqardl 1.0.3
+## xtcspqardl 1.0.4
 
-* Corrected the Harding, Lamarche and Pesaran reference: Journal of Applied Econometrics 35(3), 2020, doi:10.1002/jae.2753.
-* Authors@R updated; a former contributor entry was removed.
+This release corrects the computations below; the 1.0.3 submission (reference metadata only) should be discarded in favour of this one.
 
-All DOIs in the package were verified against CrossRef before this submission.
+* Bug fix: the long-run coefficients were the mean of the panel ratios beta_i / (1 - lambda_i). Following Harding, Lamarche and Pesaran (2020), they are now the plug-in ratio of the mean group estimates, theta(tau) = beta_MG(tau) / (1 - lambda_MG(tau)) (and c_MG / (-rho_MG) for CS-PQARDL), with delta-method standard errors that include the covariance between the coefficients.
+* Bug fix: the half-life was the mean of the panel half-lives; it is now ln(0.5) / ln(lambda_MG).
+* The mean group covariance of the slopes now includes the off-diagonal terms.
+* The QCCEMG short-run and long-run estimates, standard errors and half-life agree with the Stata command xtcspqardl (SSC) on the same data (long run 0.7058, s.e. 0.0600).
 
 ## Test environments
 
-* Ubuntu 24.04, R 4.3.3 (R CMD check --as-cran)
-* CRAN check results for the previous version: OK on all platforms
+* Ubuntu 24.04, R 4.3.3 and R-devel, R CMD check --as-cran
 
 ## R CMD check results
 
