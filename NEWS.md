@@ -1,3 +1,8 @@
+# xtcspqardl 1.0.3
+
+* Corrected the Harding, Lamarche and Pesaran reference: Journal of Applied Econometrics 35(3), 2020, doi:10.1002/jae.2753.
+* Authors@R updated; a former contributor entry was removed.
+
 # xtcspqardl 1.0.0
 
 ## Initial Release
