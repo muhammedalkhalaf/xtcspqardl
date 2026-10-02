@@ -8,7 +8,6 @@ bibentry(
                role  = c("aut", "cre"),
                comment = c(ORCID = "0009-0002-2677-9246")),
   year     = "2026",
-  note     = "R package version 1.0.4",
-  url      = "https://CRAN.R-project.org/package=xtcspqardl",
-  doi      = "10.32614/CRAN.package.xtcspqardl"
+  note     = "R package version 1.0.5",
+  url      = "https://CRAN.R-project.org/package=xtcspqardl"
 )

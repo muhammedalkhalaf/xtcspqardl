@@ -1,11 +1,6 @@
-## xtcspqardl 1.0.4
+## xtcspqardl 1.0.5
 
-This release corrects the computations below; the 1.0.3 submission (reference metadata only) should be discarded in favour of this one.
-
-* Bug fix: the long-run coefficients were the mean of the panel ratios beta_i / (1 - lambda_i). Following Harding, Lamarche and Pesaran (2020), they are now the plug-in ratio of the mean group estimates, theta(tau) = beta_MG(tau) / (1 - lambda_MG(tau)) (and c_MG / (-rho_MG) for CS-PQARDL), with delta-method standard errors that include the covariance between the coefficients.
-* Bug fix: the half-life was the mean of the panel half-lives; it is now ln(0.5) / ln(lambda_MG).
-* The mean group covariance of the slopes now includes the off-diagonal terms.
-* The QCCEMG short-run and long-run estimates, standard errors and half-life agree with the Stata command xtcspqardl (SSC) on the same data (long run 0.7058, s.e. 0.0600).
+The version on CRAN is 1.0.2. The submission of 1.0.4 was rejected for an HTML validation NOTE in xtcspqardl-package.Rd (empty <li>/<ul>) and for the DOI 10.32614/CRAN.package.xtcspqardl in inst/CITATION, which returns 404; both are fixed (the CITATION entry now gives the CRAN URL). 1.0.5 otherwise contains the 1.0.4 corrections listed in NEWS.md (long run as the plug-in ratio of mean group estimates, following Harding, Lamarche and Pesaran 2020).
 
 ## Test environments
 

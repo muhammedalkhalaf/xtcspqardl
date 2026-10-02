@@ -1,3 +1,8 @@
+# xtcspqardl 1.0.5
+
+* Removed the empty contributor list from `xtcspqardl-package.Rd`, which caused an HTML validation NOTE ("trimming empty <li>/<ul>").
+* `inst/CITATION`: removed the DOI 10.32614/CRAN.package.xtcspqardl, which does not resolve at doi.org; the entry keeps the CRAN URL. No changes to code.
+
 # xtcspqardl 1.0.4
 
 * Bug fix: the long-run coefficients were the mean of the panel ratios beta_i / (1 - lambda_i). Following Harding, Lamarche and Pesaran (2020), they are now the plug-in ratio of the mean group estimates, theta(tau) = beta_MG(tau) / (1 - lambda_MG(tau)) (and c_MG / (-rho_MG) for CS-PQARDL), with delta-method standard errors that include the covariance between the coefficients.
