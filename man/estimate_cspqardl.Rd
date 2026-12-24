@@ -38,11 +38,11 @@ estimate_cspqardl(
 
 \item{p}{Lag order for dependent variable.}
 
-\item{q}{Lag order(s) for regressors.}
+\item{q}{Number of lags of each short-run variable.}
 
 \item{constant}{Include constant.}
 
-\item{model}{PMG, MG, or DFE.}
+\item{model}{Aggregation; only \code{"mg"} (mean group).}
 }
 \value{
 List with estimation results.

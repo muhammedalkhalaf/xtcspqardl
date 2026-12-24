@@ -55,22 +55,12 @@ compute_csa <- function(data, id, time, depvar, indepvars, cr_lags = 0) {
 
   # Compute lagged CSA within each panel
   if (cr_lags > 0) {
-    ids <- unique(data[[id]])
     base_csa <- csa_vars  # CSA at lag 0
 
     for (lag in 1:cr_lags) {
       for (csa_v in base_csa) {
         lag_name <- paste0("L", lag, "_", csa_v)
-        data[[lag_name]] <- NA_real_
-
-        for (i in ids) {
-          idx_i <- which(data[[id]] == i)
-          n_i <- length(idx_i)
-          if (n_i > lag) {
-            data[[lag_name]][idx_i[(lag + 1):n_i]] <-
-              data[[csa_v]][idx_i[1:(n_i - lag)]]
-          }
-        }
+        data[[lag_name]] <- panel_lag(data[[csa_v]], data[[id]], lag, data[[time]])
         csa_vars <- c(csa_vars, lag_name)
       }
     }
@@ -85,11 +75,15 @@ compute_csa <- function(data, id, time, depvar, indepvars, cr_lags = 0) {
 #' @param x Numeric vector.
 #' @param id Panel identifier vector.
 #' @param lag Number of lags.
+#' @param time Time variable. The lag is the value \code{lag} periods earlier in
+#'   the same unit, and is missing if the unit has no row for that period. If
+#'   \code{NULL}, the rows of each unit are taken as consecutive periods.
 #'
 #' @return Numeric vector with lagged values.
 #' @keywords internal
-panel_lag <- function(x, id, lag = 1) {
+panel_lag <- function(x, id, lag = 1, time = NULL) {
   if (lag == 0) return(x)
+  if (!is.null(time)) time <- time_index(time)
 
   ids <- unique(id)
   result <- rep(NA_real_, length(x))
@@ -97,7 +91,9 @@ panel_lag <- function(x, id, lag = 1) {
   for (i in ids) {
     idx <- which(id == i)
     n_i <- length(idx)
-    if (n_i > lag) {
+    if (!is.null(time)) {
+      result[idx] <- x[idx][match(time[idx] - lag, time[idx])]
+    } else if (n_i > lag) {
       result[idx[(lag + 1):n_i]] <- x[idx[1:(n_i - lag)]]
     }
   }
@@ -107,21 +103,10 @@ panel_lag <- function(x, id, lag = 1) {
 
 #' Compute first difference within panel
 #'
-#' @param x Numeric vector.
-#' @param id Panel identifier vector.
+#' @inheritParams panel_lag
 #'
 #' @return Numeric vector with first differences.
 #' @keywords internal
-panel_diff <- function(x, id) {
-  ids <- unique(id)
-  result <- rep(NA_real_, length(x))
-
-  for (i in ids) {
-    idx <- which(id == i)
-    n_i <- length(idx)
-    if (n_i > 1) {
-      result[idx[2:n_i]] <- diff(x[idx])
-    }
-  }
-  result
+panel_diff <- function(x, id, time = NULL) {
+  x - panel_lag(x, id, 1, time)
 }

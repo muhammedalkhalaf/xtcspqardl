@@ -10,16 +10,14 @@ print.xtcspqardl <- function(x, ...) {
   cat("\n")
   cat("==========================================================================\n")
 
-  if (x$estimator %in% c("qccemg", "qccepmg")) {
-    est_label <- ifelse(x$estimator == "qccemg",
-                        "QCCEMG - Quantile CCE Mean Group",
-                        "QCCEPMG - Quantile CCE Pooled Mean Group")
+  if (x$estimator == "qccemg") {
+    est_label <- "QCCEMG - Quantile CCE Mean Group"
   } else {
     est_label <- "CS-PQARDL - Cross-Sectionally Augmented Panel Quantile ARDL"
   }
 
   cat(sprintf("  %s\n", est_label))
-  cat("  Harding, Lamarche & Pesaran (2018)\n")
+  cat("  Harding, Lamarche and Pesaran (2020)\n")
   cat("==========================================================================\n\n")
 
   cat(sprintf("  Dependent variable:  %s\n", x$depvar))
@@ -146,10 +144,8 @@ print.summary.xtcspqardl <- function(x, digits = 4, signif.stars = TRUE, ...) {
   cat("\n")
   cat("==========================================================================\n")
 
-  if (x$estimator %in% c("qccemg", "qccepmg")) {
-    est_label <- ifelse(x$estimator == "qccemg",
-                        "QCCEMG - Quantile CCE Mean Group",
-                        "QCCEPMG - Quantile CCE Pooled Mean Group")
+  if (x$estimator == "qccemg") {
+    est_label <- "QCCEMG - Quantile CCE Mean Group"
   } else {
     est_label <- "CS-PQARDL - Cross-Sectionally Augmented Panel Quantile ARDL"
   }

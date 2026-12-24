@@ -12,8 +12,7 @@ estimate_qccemg(
   indepvars,
   csa_vars,
   tau,
-  constant = TRUE,
-  pooled = FALSE
+  constant = TRUE
 )
 }
 \arguments{
@@ -32,15 +31,13 @@ estimate_qccemg(
 \item{tau}{Numeric vector of quantiles.}
 
 \item{constant}{Logical; include constant term.}
-
-\item{pooled}{Logical; if TRUE, use QCCEPMG (pooled).}
 }
 \value{
 List with estimation results.
 }
 \description{
-Estimates Quantile CCE Mean Group (QCCEMG) or Pooled Mean Group (QCCEPMG)
-following Harding, Lamarche, and Pesaran (2020).
+Estimates the Quantile CCE Mean Group (QCCEMG) model following Harding,
+Lamarche, and Pesaran (2020).
 }
 \references{
 Harding, M., Lamarche, C., and Pesaran, M.H. (2020). Common Correlated

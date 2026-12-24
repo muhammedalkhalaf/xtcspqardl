@@ -13,6 +13,8 @@ parse_formula(formula)
 List with depvar, sr_vars, lr_vars
 }
 \description{
-Parse formula for xtcspqardl
+Every term has to be a plain variable name. Transformations, interactions
+and offsets stop with an error, because the estimators work on columns of
+the data.
 }
 \keyword{internal}

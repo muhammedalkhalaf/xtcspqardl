@@ -14,7 +14,7 @@ dependence.
 
 \itemize{
 \item \code{\link{xtcspqardl}}: Main estimation function for CS-PQARDL
-and QCCEMG/QCCEPMG models.
+and QCCEMG models.
 \item \code{\link{compute_csa}}: Compute cross-sectional averages for
 CCE augmentation.
 }
@@ -22,16 +22,12 @@ CCE augmentation.
 
 \section{Estimators}{
 
-The package provides three main estimators:
+The package provides two estimators, both aggregated by mean group:
 
 \strong{QCCEMG (Quantile CCE Mean Group):}
 Estimates unit-by-unit quantile regressions augmented with cross-sectional
 averages, then aggregates using the mean group estimator. This follows
 Harding, Lamarche, and Pesaran (2020).
-
-\strong{QCCEPMG (Quantile CCE Pooled Mean Group):}
-Similar to QCCEMG but pools the long-run coefficients across units while
-allowing heterogeneous short-run dynamics.
 
 \strong{CS-PQARDL (CS Panel Quantile ARDL):}
 Extends the ARDL approach to cointegration (Pesaran, Shin & Smith, 2001)
@@ -82,6 +78,10 @@ Useful links:
 \author{
 \strong{Maintainer}: Muhammad Alkhalaf \email{muhammedalkhalaf@gmail.com} (\href{https://orcid.org/0009-0002-2677-9246}{ORCID}) [copyright holder]
 
+Authors:
+\itemize{
+  \item Muhammad Alkhalaf \email{muhammedalkhalaf@gmail.com} (\href{https://orcid.org/0009-0002-2677-9246}{ORCID}) [copyright holder]
+}
 
 }
 \keyword{internal}

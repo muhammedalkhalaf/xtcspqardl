@@ -4,12 +4,16 @@
 \alias{panel_diff}
 \title{Compute first difference within panel}
 \usage{
-panel_diff(x, id)
+panel_diff(x, id, time = NULL)
 }
 \arguments{
 \item{x}{Numeric vector.}
 
 \item{id}{Panel identifier vector.}
+
+\item{time}{Time variable. The lag is the value \code{lag} periods earlier in
+the same unit, and is missing if the unit has no row for that period. If
+\code{NULL}, the rows of each unit are taken as consecutive periods.}
 }
 \value{
 Numeric vector with first differences.

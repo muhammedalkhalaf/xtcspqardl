@@ -4,7 +4,7 @@
 \alias{panel_lag}
 \title{Compute lagged variable within panel}
 \usage{
-panel_lag(x, id, lag = 1)
+panel_lag(x, id, lag = 1, time = NULL)
 }
 \arguments{
 \item{x}{Numeric vector.}
@@ -12,6 +12,10 @@ panel_lag(x, id, lag = 1)
 \item{id}{Panel identifier vector.}
 
 \item{lag}{Number of lags.}
+
+\item{time}{Time variable. The lag is the value \code{lag} periods earlier in
+the same unit, and is missing if the unit has no row for that period. If
+\code{NULL}, the rows of each unit are taken as consecutive periods.}
 }
 \value{
 Numeric vector with lagged values.

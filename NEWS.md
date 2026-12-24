@@ -1,3 +1,19 @@
+# xtcspqardl 1.0.6
+
+Calls that are not listed here give the same numbers as version 1.0.5.
+
+## Calls that gave wrong or mislabelled results
+
+* A transformation in a formula without `|` was dropped: `log(y) ~ log(x)` returned the estimates of `y ~ x` without a message. Terms that are not variable names now stop with an error. Results from version 1.0.5 or earlier with such a formula should be computed again.
+* Lags, differences and lagged cross-sectional averages were taken from the previous row. When a unit had a missing period, the value before the gap was used as the lag. They now follow `time`, the rows after a gap are not used, and a warning reports the gaps.
+* `estimator = "qccepmg"` returned the QCCEMG estimates, and `model = "pmg"` and `model = "dfe"` returned the mean group estimates. The pooled estimators are not implemented, and these options now stop with an error. The default of `model` is now `"mg"`, which is what every earlier version computed.
+* `q` had no effect in the CS-PQARDL estimator. It now adds `q` lags of each short-run regressor. The default is now 0, so a call that does not set `q` gives the same numbers as before; a call that sets `q = 1` or more gives different numbers.
+
+## Input checks
+
+* A repeated pair of unit and time, a missing unit or time, and infinite values stop with an error.
+* A warning reports rows with missing values.
+
 # xtcspqardl 1.0.5
 
 * Removed the empty contributor list from `xtcspqardl-package.Rd`, which caused an HTML validation NOTE ("trimming empty <li>/<ul>").

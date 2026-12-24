@@ -68,14 +68,14 @@ test_that("xtcspqardl handles missing data correctly", {
   # Introduce some missing values
   data$y[sample(1:nrow(data), 10)] <- NA
 
-  fit <- xtcspqardl(
+  expect_warning(fit <- xtcspqardl(
     formula = y ~ x,
     data = data,
     id = "id",
     time = "time",
     tau = 0.5,
     estimator = "qccemg"
-  )
+  ), "missing values")
 
   expect_s3_class(fit, "xtcspqardl")
   expect_true(fit$valid_panels > 0)

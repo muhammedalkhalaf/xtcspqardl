@@ -12,37 +12,44 @@ xtcspqardl(
   tau = 0.5,
   estimator = c("qccemg", "qccepmg", "cspqardl"),
   p = 1L,
-  q = 1L,
+  q = 0L,
   cr_lags = NULL,
   constant = TRUE,
-  model = c("pmg", "mg", "dfe")
+  model = c("mg", "pmg", "dfe")
 )
 }
 \arguments{
 \item{formula}{A formula of the form \code{y ~ x1 + x2 | z1 + z2} where
 variables before \code{|} are short-run regressors and variables after
 \code{|} are long-run regressors (for CS-PQARDL). For QCCEMG, use
-
-\code{y ~ x1 + x2}.}
+\code{y ~ x1 + x2}. Every term must be the name of a column of
+\code{data}: a transformation such as \code{log(x)} stops with an error,
+so create the transformed variable in \code{data} first.}
 
 \item{data}{A data frame containing panel data.}
 
 \item{id}{Character string naming the cross-sectional unit identifier.}
 
-\item{time}{Character string naming the time variable.}
+\item{time}{Character string naming the time variable. Lags follow this
+variable: when a unit has no row for the previous period, the lag is
+missing. A numeric or \code{Date} variable is read as equally spaced with
+the smallest observed step when all steps are multiples of it; otherwise
+the ordered distinct values are the periods.}
 
 \item{tau}{Numeric vector of quantiles to estimate (between 0 and 1).}
 
 \item{estimator}{Character string specifying the estimator:
 \code{"qccemg"} for Quantile CCE Mean Group (default),
-\code{"qccepmg"} for Quantile CCE Pooled Mean Group,
-\code{"cspqardl"} for CS Panel Quantile ARDL.}
+\code{"cspqardl"} for CS Panel Quantile ARDL.
+\code{"qccepmg"} (Quantile CCE Pooled Mean Group) is not implemented and
+stops with an error; see Details.}
 
 \item{p}{Integer specifying the number of lags for the dependent variable
 (default 1, for CS-PQARDL).}
 
-\item{q}{Integer or vector specifying the number of lags for each regressor
-(default 1, for CS-PQARDL).}
+\item{q}{Integer, or a vector with one value for each short-run regressor:
+the number of lags of the short-run regressors added to the CS-PQARDL
+regression (default 0, current values only).}
 
 \item{cr_lags}{Integer specifying the number of lags for cross-sectional
 averages. Default is \code{floor(T^(1/3))} following Chudik and Pesaran
@@ -50,10 +57,9 @@ averages. Default is \code{floor(T^(1/3))} following Chudik and Pesaran
 
 \item{constant}{Logical; if \code{TRUE} (default), include a constant term.}
 
-\item{model}{Character string for CS-PQARDL pooling:
-\code{"pmg"} for Pooled Mean Group (default),
-\code{"mg"} for Mean Group,
-\code{"dfe"} for Dynamic Fixed Effects.}
+\item{model}{Character string for CS-PQARDL aggregation: \code{"mg"} for
+Mean Group (default). \code{"pmg"} and \code{"dfe"} are not implemented
+and stop with an error; see Details.}
 }
 \value{
 An object of class \code{"xtcspqardl"} containing:
@@ -73,7 +79,7 @@ An object of class \code{"xtcspqardl"} containing:
 }
 \description{
 Estimates the Cross-Sectionally Augmented Panel Quantile ARDL (CS-PQARDL)
-model or the Quantile Common Correlated Effects Mean Group (QCCEMG/QCCEPMG)
+model or the Quantile Common Correlated Effects Mean Group (QCCEMG)
 estimator for panel data with cross-sectional dependence.
 }
 \details{
@@ -96,6 +102,17 @@ Cross-sectional dependence is handled through the CCE approach (Pesaran,
 2006), which augments regressions with cross-sectional averages of all
 variables. Lagged CSA follow Chudik & Pesaran (2015) with default
 \code{floor(T^{1/3})} lags.
+
+\strong{Pooled estimators:}
+All estimates are mean group estimates. Up to version 1.0.5
+\code{estimator = "qccepmg"} returned the QCCEMG estimates, and
+\code{model = "pmg"} (then the default) and \code{model = "dfe"} returned
+the mean group estimates. These options now stop with an error.
+
+\strong{Missing values and gaps:}
+A row with a missing value in any variable of the regression, lags
+included, is not used, and a warning reports missing values and gaps in
+time. A repeated pair of unit and time stops with an error.
 }
 \examples{
 \donttest{

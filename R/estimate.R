@@ -1,7 +1,7 @@
 #' QCCEMG Estimation
 #'
-#' Estimates Quantile CCE Mean Group (QCCEMG) or Pooled Mean Group (QCCEPMG)
-#' following Harding, Lamarche, and Pesaran (2020).
+#' Estimates the Quantile CCE Mean Group (QCCEMG) model following Harding,
+#' Lamarche, and Pesaran (2020).
 #'
 #' @param data Data frame with CSA-augmented panel data.
 #' @param id Panel identifier variable name.
@@ -11,7 +11,6 @@
 #' @param csa_vars Character vector of CSA variable names.
 #' @param tau Numeric vector of quantiles.
 #' @param constant Logical; include constant term.
-#' @param pooled Logical; if TRUE, use QCCEPMG (pooled).
 #'
 #' @return List with estimation results.
 #'
@@ -23,7 +22,7 @@
 #'
 #' @keywords internal
 estimate_qccemg <- function(data, id, time, depvar, indepvars, csa_vars,
-                             tau, constant = TRUE, pooled = FALSE) {
+                             tau, constant = TRUE) {
 
   ids <- unique(data[[id]])
   n_panels <- length(ids)
@@ -42,7 +41,7 @@ estimate_qccemg <- function(data, id, time, depvar, indepvars, csa_vars,
   valid_panels <- 0
 
   # Create lagged dependent variable
-  data$L1_y <- panel_lag(data[[depvar]], data[[id]], lag = 1)
+  data$L1_y <- panel_lag(data[[depvar]], data[[id]], lag = 1, data[[time]])
 
   for (i in seq_along(ids)) {
     panel_id <- ids[i]
@@ -260,9 +259,9 @@ estimate_qccemg <- function(data, id, time, depvar, indepvars, csa_vars,
 #' @param csa_vars CSA variable names.
 #' @param tau Numeric vector of quantiles.
 #' @param p Lag order for dependent variable.
-#' @param q Lag order(s) for regressors.
+#' @param q Number of lags of each short-run variable.
 #' @param constant Include constant.
-#' @param model PMG, MG, or DFE.
+#' @param model Aggregation; only \code{"mg"} (mean group).
 #'
 #' @return List with estimation results.
 #'
@@ -286,34 +285,37 @@ estimate_cspqardl <- function(data, id, time, depvar, sr_vars, lr_vars,
   if (length(q) == 1) {
     q <- rep(q, k_sr)
   }
+  if (length(q) != k_sr || anyNA(q) || any(q < 0) || any(q != round(q))) {
+    stop("'q' must be one non-negative integer, or one for each short-run ",
+         "variable", call. = FALSE)
+  }
+  if (length(p) != 1 || is.na(p) || p < 1 || p != round(p)) {
+    stop("'p' must be a positive integer", call. = FALSE)
+  }
 
   # Generate lagged dependent variables and differenced variables
   for (lag in 1:p) {
     lag_name <- paste0("L", lag, "_", depvar)
-    data[[lag_name]] <- panel_lag(data[[depvar]], data[[id]], lag)
+    data[[lag_name]] <- panel_lag(data[[depvar]], data[[id]], lag, data[[time]])
   }
 
-  # Generate lagged independent variables
+  # Lags of the short-run variables
+  sr_lag_names <- character(0)
   for (j in seq_along(sr_vars)) {
-    for (lag in 0:q[j]) {
-      if (lag == 0) {
-        # Current value already exists
-      } else {
-        lag_name <- paste0("L", lag, "_", sr_vars[j])
-        data[[lag_name]] <- panel_lag(data[[sr_vars[j]]], data[[id]], lag)
-      }
+    for (lag in seq_len(q[j])) {
+      lag_name <- paste0("L", lag, "_", sr_vars[j])
+      data[[lag_name]] <- panel_lag(data[[sr_vars[j]]], data[[id]], lag, data[[time]])
+      sr_lag_names <- c(sr_lag_names, lag_name)
     }
   }
-
-  # ECM form: Delta y = rho * (y_{t-1} - theta' x_{t-1}) + ...
-  # Compute first difference of depvar
-  data$D_y <- panel_diff(data[[depvar]], data[[id]])
 
   # Storage
   rho_all <- matrix(NA_real_, nrow = n_panels, ncol = n_tau)
   beta_all <- array(NA_real_, dim = c(n_panels, k_lr, n_tau))
   lrc_all <- array(NA_real_, dim = c(n_panels, k_lr, n_tau))
   sr_all <- array(NA_real_, dim = c(n_panels, k_sr, n_tau))
+  srl_all <- array(NA_real_, dim = c(n_panels, length(sr_lag_names), n_tau),
+                   dimnames = list(NULL, sr_lag_names, NULL))
   phi_all <- array(NA_real_, dim = c(n_panels, p, n_tau))
   csa_all <- array(NA_real_, dim = c(n_panels, n_csa, n_tau))
   halflife_all <- matrix(NA_real_, nrow = n_panels, ncol = n_tau)
@@ -333,7 +335,7 @@ estimate_cspqardl <- function(data, id, time, depvar, sr_vars, lr_vars,
     y_lag_names <- paste0("L", 1:p, "_", depvar)
 
     # Build X matrix
-    x_names <- c(y_lag_names, sr_vars, lr_vars, csa_vars)
+    x_names <- c(y_lag_names, sr_vars, lr_vars, csa_vars, sr_lag_names)
     vars_needed <- c(depvar, x_names)
 
     complete <- complete.cases(panel_data[, vars_needed, drop = FALSE])
@@ -379,7 +381,7 @@ estimate_cspqardl <- function(data, id, time, depvar, sr_vars, lr_vars,
         }
 
         # CSA coefficients
-        csa_i <- coefs[(offset + p + k_sr + k_lr + 1):length(coefs)]
+        csa_i <- coefs[offset + p + k_sr + k_lr + seq_len(n_csa)]
 
         # Store
         rho_all[i, ti] <- rho_i
@@ -387,6 +389,8 @@ estimate_cspqardl <- function(data, id, time, depvar, sr_vars, lr_vars,
         beta_all[i, , ti] <- beta_i
         lrc_all[i, , ti] <- lr_coefs
         sr_all[i, , ti] <- sr_i
+        srl_all[i, , ti] <- coefs[offset + p + k_sr + k_lr + n_csa +
+                                    seq_along(sr_lag_names)]
         if (length(csa_i) == n_csa) {
           csa_all[i, , ti] <- csa_i
         }
@@ -505,6 +509,7 @@ estimate_cspqardl <- function(data, id, time, depvar, sr_vars, lr_vars,
       rho = rho_all,
       beta = beta_all,
       sr = sr_all,
+      sr_lags = srl_all,
       phi = phi_all,
       halflife = halflife_all
     ),

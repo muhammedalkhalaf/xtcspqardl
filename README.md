@@ -2,12 +2,11 @@
 
 ## Overview
 
-The `xtcspqardl` package implements the **Cross-Sectionally Augmented Panel Quantile ARDL** (CS-PQARDL) model and the **Quantile Common Correlated Effects Mean Group** (QCCEMG/QCCEPMG) estimator for panel data with cross-sectional dependence.
+The `xtcspqardl` package implements the **Cross-Sectionally Augmented Panel Quantile ARDL** (CS-PQARDL) model and the **Quantile Common Correlated Effects Mean Group** (QCCEMG) estimator for panel data with cross-sectional dependence.
 
 ### Key Features
 
-- **QCCEMG**: Quantile CCE Mean Group estimator (Harding, Lamarche & Pesaran, 2018)
-- **QCCEPMG**: Quantile CCE Pooled Mean Group estimator
+- **QCCEMG**: Quantile CCE Mean Group estimator (Harding, Lamarche and Pesaran, 2020)
 - **CS-PQARDL**: Cross-sectionally augmented Panel Quantile ARDL
 - Handles **cross-sectional dependence** through CCE augmentation (Pesaran, 2006)
 - **Lagged CSA** following Chudik & Pesaran (2015)
@@ -70,7 +69,10 @@ summary(fit)
 ### CS-PQARDL Estimation
 
 ```r
-# With long-run variables
+# Short-run and long-run variables are columns of the data, so the
+# difference is computed first, within each unit
+data$dx <- ave(data$x, data$id, FUN = function(z) c(NA, diff(z)))
+
 fit_ardl <- xtcspqardl(
   formula = y ~ dx | x,  # dx is short-run, x is long-run
   data = data,
@@ -79,11 +81,17 @@ fit_ardl <- xtcspqardl(
   tau = c(0.25, 0.50, 0.75),
   estimator = "cspqardl",
   p = 1,
-  q = 1
+  q = 1       # one lag of dx
 )
 
 summary(fit_ardl)
 ```
+
+### Formulas, gaps and options
+
+- Every term of the formula must be a column of the data. `log(x)` in the formula stops with an error; create the logged column first. Up to version 1.0.5 such a term was estimated as `x` without a message.
+- Lags follow the time variable, so the year before a missing year is not used as its lag.
+- All estimates are mean group estimates. `estimator = "qccepmg"`, `model = "pmg"` and `model = "dfe"` are not implemented and stop with an error.
 
 ## Methodology
 

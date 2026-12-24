@@ -1,34 +1,40 @@
 #' Cross-Sectionally Augmented Panel Quantile ARDL
 #'
 #' Estimates the Cross-Sectionally Augmented Panel Quantile ARDL (CS-PQARDL)
-#' model or the Quantile Common Correlated Effects Mean Group (QCCEMG/QCCEPMG)
+#' model or the Quantile Common Correlated Effects Mean Group (QCCEMG)
 #' estimator for panel data with cross-sectional dependence.
 #'
 #' @param formula A formula of the form \code{y ~ x1 + x2 | z1 + z2} where
 #'   variables before \code{|} are short-run regressors and variables after
 #'   \code{|} are long-run regressors (for CS-PQARDL). For QCCEMG, use
-#'
-#'   \code{y ~ x1 + x2}.
+#'   \code{y ~ x1 + x2}. Every term must be the name of a column of
+#'   \code{data}: a transformation such as \code{log(x)} stops with an error,
+#'   so create the transformed variable in \code{data} first.
 #' @param data A data frame containing panel data.
 #' @param id Character string naming the cross-sectional unit identifier.
-#' @param time Character string naming the time variable.
+#' @param time Character string naming the time variable. Lags follow this
+#'   variable: when a unit has no row for the previous period, the lag is
+#'   missing. A numeric or \code{Date} variable is read as equally spaced with
+#'   the smallest observed step when all steps are multiples of it; otherwise
+#'   the ordered distinct values are the periods.
 #' @param tau Numeric vector of quantiles to estimate (between 0 and 1).
 #' @param estimator Character string specifying the estimator:
 #'   \code{"qccemg"} for Quantile CCE Mean Group (default),
-#'   \code{"qccepmg"} for Quantile CCE Pooled Mean Group,
 #'   \code{"cspqardl"} for CS Panel Quantile ARDL.
+#'   \code{"qccepmg"} (Quantile CCE Pooled Mean Group) is not implemented and
+#'   stops with an error; see Details.
 #' @param p Integer specifying the number of lags for the dependent variable
 #'   (default 1, for CS-PQARDL).
-#' @param q Integer or vector specifying the number of lags for each regressor
-#'   (default 1, for CS-PQARDL).
+#' @param q Integer, or a vector with one value for each short-run regressor:
+#'   the number of lags of the short-run regressors added to the CS-PQARDL
+#'   regression (default 0, current values only).
 #' @param cr_lags Integer specifying the number of lags for cross-sectional
 #'   averages. Default is \code{floor(T^(1/3))} following Chudik and Pesaran
 #'   (2015).
 #' @param constant Logical; if \code{TRUE} (default), include a constant term.
-#' @param model Character string for CS-PQARDL pooling:
-#'   \code{"pmg"} for Pooled Mean Group (default),
-#'   \code{"mg"} for Mean Group,
-#'   \code{"dfe"} for Dynamic Fixed Effects.
+#' @param model Character string for CS-PQARDL aggregation: \code{"mg"} for
+#'   Mean Group (default). \code{"pmg"} and \code{"dfe"} are not implemented
+#'   and stop with an error; see Details.
 #'
 #' @return An object of class \code{"xtcspqardl"} containing:
 #' \item{coefficients}{Mean group coefficients across panels.}
@@ -65,6 +71,17 @@
 #' 2006), which augments regressions with cross-sectional averages of all
 #' variables. Lagged CSA follow Chudik & Pesaran (2015) with default
 #' \code{floor(T^{1/3})} lags.
+#'
+#' \strong{Pooled estimators:}
+#' All estimates are mean group estimates. Up to version 1.0.5
+#' \code{estimator = "qccepmg"} returned the QCCEMG estimates, and
+#' \code{model = "pmg"} (then the default) and \code{model = "dfe"} returned
+#' the mean group estimates. These options now stop with an error.
+#'
+#' \strong{Missing values and gaps:}
+#' A row with a missing value in any variable of the regression, lags
+#' included, is not used, and a warning reports missing values and gaps in
+#' time. A repeated pair of unit and time stops with an error.
 #'
 #' @references
 #' Chudik, A. and Pesaran, M.H. (2015). Common Correlated Effects Estimation
@@ -113,15 +130,25 @@
 xtcspqardl <- function(formula, data, id, time,
                        tau = 0.5,
                        estimator = c("qccemg", "qccepmg", "cspqardl"),
-                       p = 1L, q = 1L,
+                       p = 1L, q = 0L,
                        cr_lags = NULL,
                        constant = TRUE,
-                       model = c("pmg", "mg", "dfe")) {
+                       model = c("mg", "pmg", "dfe")) {
 
   # Match arguments
   cl <- match.call()
   estimator <- match.arg(estimator)
   model <- match.arg(model)
+  if (estimator == "qccepmg") {
+    stop("estimator = \"qccepmg\" is not implemented: up to version 1.0.5 it ",
+         "returned the QCCEMG estimates. Use estimator = \"qccemg\".",
+         call. = FALSE)
+  }
+  if (estimator == "cspqardl" && model != "mg") {
+    stop("model = \"", model, "\" is not implemented: up to version 1.0.5 it ",
+         "returned the mean group estimates. Use model = \"mg\".",
+         call. = FALSE)
+  }
 
   # Validate inputs
   if (!is.data.frame(data)) {
@@ -150,6 +177,8 @@ xtcspqardl <- function(formula, data, id, time,
     stop(sprintf("Variables not found in data: %s",
                  paste(missing_vars, collapse = ", ")))
   }
+
+  check_panel_input(data, id, time, all_vars)
 
   # Ensure proper ordering
   data <- data[order(data[[id]], data[[time]]), ]
@@ -181,8 +210,7 @@ xtcspqardl <- function(formula, data, id, time,
       indepvars = sr_vars,
       csa_vars = csa_vars,
       tau = tau,
-      constant = constant,
-      pooled = (estimator == "qccepmg")
+      constant = constant
     )
   } else {
     # CS-PQARDL
@@ -239,30 +267,43 @@ xtcspqardl <- function(formula, data, id, time,
 
 #' Parse formula for xtcspqardl
 #'
+#' Every term has to be a plain variable name. Transformations, interactions
+#' and offsets stop with an error, because the estimators work on columns of
+#' the data.
+#'
 #' @param formula Formula object
 #' @return List with depvar, sr_vars, lr_vars
 #' @keywords internal
 parse_formula <- function(formula) {
-  # Get terms
-  tf <- terms(formula, specials = NULL)
-  vars <- all.vars(formula)
-  depvar <- vars[1]
-
-  # Check for | separator (long-run variables)
-  formula_str <- deparse(formula)
-  if (grepl("\\|", formula_str)) {
-    # Split at |
-    parts <- strsplit(formula_str, "\\|")[[1]]
-    lhs_rhs <- strsplit(parts[1], "~")[[1]]
-    depvar <- trimws(lhs_rhs[1])
-    sr_vars <- trimws(unlist(strsplit(lhs_rhs[2], "\\+")))
-    sr_vars <- sr_vars[sr_vars != ""]
-    lr_vars <- trimws(unlist(strsplit(parts[2], "\\+")))
-    lr_vars <- lr_vars[lr_vars != ""]
-  } else {
-    sr_vars <- vars[-1]
-    lr_vars <- character(0)
+  if (!inherits(formula, "formula") || length(formula) != 3L) {
+    stop("'formula' must have the form y ~ x or y ~ x | z", call. = FALSE)
+  }
+  is_op <- function(e, op) is.call(e) && identical(e[[1]], as.name(op))
+  names_of <- function(e) {
+    if (is_op(e, "+") && length(e) == 3L) {
+      return(c(names_of(e[[2]]), names_of(e[[3]])))
+    }
+    if (is_op(e, "(")) return(names_of(e[[2]]))
+    if (!is.name(e) || identical(e, as.name("."))) {
+      stop("The term '", paste(deparse(e), collapse = " "), "' is not a ",
+           "variable name. Create the variable in 'data' first and use its ",
+           "name in the formula.", call. = FALSE)
+    }
+    as.character(e)
   }
 
-  list(depvar = depvar, sr_vars = sr_vars, lr_vars = lr_vars)
+  rhs <- formula[[3]]
+  if (is_op(rhs, "|")) {
+    sr_vars <- names_of(rhs[[2]])
+    lr_vars <- names_of(rhs[[3]])
+  } else {
+    sr_vars <- names_of(rhs)
+    lr_vars <- character(0)
+  }
+  depvar <- names_of(formula[[2]])
+  if (length(depvar) != 1L) {
+    stop("The left-hand side must be one variable name", call. = FALSE)
+  }
+
+  list(depvar = depvar, sr_vars = unique(sr_vars), lr_vars = unique(lr_vars))
 }

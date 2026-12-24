@@ -1,11 +1,13 @@
-## xtcspqardl 1.0.5
+## xtcspqardl 1.0.6
 
-The version on CRAN is 1.0.2. The submission of 1.0.4 was rejected for an HTML validation NOTE in xtcspqardl-package.Rd (empty <li>/<ul>) and for the DOI 10.32614/CRAN.package.xtcspqardl in inst/CITATION, which returns 404; both are fixed (the CITATION entry now gives the CRAN URL). 1.0.5 otherwise contains the 1.0.4 corrections listed in NEWS.md (long run as the plug-in ratio of mean group estimates, following Harding, Lamarche and Pesaran 2020).
+This release corrects silent faults in the handling of the input: transformations in the formula were dropped, lags crossed gaps in time, and three options had no effect. NEWS.md lists which calls change.
 
 ## Test environments
 
-* Ubuntu 24.04, R 4.3.3 and R-devel, R CMD check --as-cran
+* Linux, R 4.5.3, R CMD check --as-cran
 
 ## R CMD check results
 
-0 errors | 0 warnings | 0 notes
+0 errors | 0 warnings | 1 note
+
+The note is about the incoming checks, which need Internet access to CRAN; it was not available on the test machine.
